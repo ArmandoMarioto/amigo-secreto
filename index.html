@@ -48,7 +48,11 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a.btn:focus-visible
 .person{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--field)}
 .person strong{font-size:17px}
 .person .acts{display:flex;gap:8px;flex-wrap:wrap}
-.person.done{opacity:.62}
+.person.done{background:light-dark(#eef7f0,#143323);border-color:light-dark(#9fd1ae,#2f6b47)}
+.who{display:flex;align-items:center;gap:10px}
+.ok{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#1f8f4e;color:#fff;font-weight:700;flex:none}
+.undo{display:none}.person.done .undo{display:inline-flex}
+.count{margin:0 0 2px;font-weight:600;color:var(--soft)}.count.all{color:#1f8f4e}
 .note{background:light-dark(#fff7e3,#2b2410);border:1px solid light-dark(#f0dca8,#4d3e14);border-radius:14px;padding:12px 14px;font-size:14px}
 .sample{font-size:13px;color:var(--soft);margin:8px 0 0}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--pine);color:#fff;padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -234,17 +238,27 @@ const drawPairs = (n, rules) => {
 const base = () => BASE || location.href.split('#')[0];
 const renderRes = (list) => {
   $('res').hidden = false;
-  $('people').innerHTML = list.map((p,i) => {
+  const key = 'as-sent:' + list.map(p => p.url.slice(-8)).join('');
+  const sent = new Set(store.get(key) || []);
+  const mark = i => { sent.add(i); store.set(key, [...sent]); paint(); };
+  const paint = () => {
+    list.forEach((p,i) => { const el = $('p'+i); if (!el) return; const on = sent.has(i); el.classList.toggle('done', on); el.querySelector('.ok').hidden = !on; });
+    $('count').textContent = sent.size === list.length ? `✓ Todos os ${list.length} links foram copiados ou enviados` : `${sent.size} de ${list.length} links copiados ou enviados`;
+    $('count').classList.toggle('all', sent.size === list.length);
+  };
+  $('people').innerHTML = `<p class="count" id="count"></p>` + list.map((p,i) => {
     const txt = `🎁 Oi, ${p.f}! Chegou seu amigo secreto${p.g ? ' (' + p.g + ')' : ''}.` + (p.m ? `\n${p.m}` : '') + `\n\nToque para ver quem você tirou (é só seu, não repasse):\n${p.url}`;
-    return `<div class="person" id="p${i}"><strong>${esc(p.f)}</strong><div class="acts"><a class="btn sm wa" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener" data-i="${i}">WhatsApp</a><button class="btn sm" type="button" data-copy="${i}">Copiar link</button></div></div>`;
+    return `<div class="person" id="p${i}"><span class="who"><span class="ok" hidden aria-label="Já copiado ou enviado">✓</span><strong>${esc(p.f)}</strong></span><div class="acts"><a class="btn sm wa" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener" data-i="${i}">WhatsApp</a><button class="btn sm" type="button" data-copy="${i}">Copiar link</button><button class="btn sm undo" type="button" data-undo="${i}" aria-label="Desmarcar ${esc(p.f)}" title="Desmarcar">↺</button></div></div>`;
   }).join('');
   $('people').onclick = e => {
-    const c = e.target.closest('[data-copy]'), w = e.target.closest('.wa');
+    const c = e.target.closest('[data-copy]'), w = e.target.closest('.wa'), u = e.target.closest('[data-undo]');
+    if (u) { sent.delete(+u.dataset.undo); store.set(key, [...sent]); paint(); return; }
     const i = c ? +c.dataset.copy : w ? +w.dataset.i : -1; if (i < 0) return;
-    if (c) copy(list[i].url, 'Link de ' + list[i].f + ' copiado');
-    $('p'+i).classList.add('done');
+    if (c) copy(list[i].url, '✓ Link de ' + list[i].f + ' copiado');
+    mark(i);
   };
   $('copyAll').onclick = () => copy(list.map(p => `${p.f}: ${p.url}`).join('\n'), 'Todos os links copiados');
+  paint();
 };
 
 $('draw').addEventListener('click', () => {
