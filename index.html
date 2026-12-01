@@ -159,9 +159,12 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const K = [...'amigo-secreto-natal'].map(c => c.charCodeAt(0));
 const A62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const enc = o => { const by = [1, ...[...new TextEncoder().encode(JSON.stringify(o))].map((x,i) => (x ^ K[i % K.length] ^ (i*7 & 255)) & 255)]; let n = 0n; for (const x of by) n = n * 256n + BigInt(x); let out = ''; while (n > 0n) { out = A62[Number(n % 62n)] + out; n /= 62n; } return 's' + out; };
-const dec = t => { try { if (!/^s[0-9a-zA-Z]+$/.test(t)) return null; let n = 0n; for (const c of t.slice(1)) { const v = A62.indexOf(c); if (v < 0) return null; n = n * 62n + BigInt(v); } const by = []; while (n > 0n) { by.unshift(Number(n % 256n)); n /= 256n; } if (by.shift() !== 1) return null; const b = Uint8Array.from(by, (x,i) => (x ^ K[i % K.length] ^ (i*7 & 255)) & 255); return JSON.parse(new TextDecoder().decode(b)); } catch { return null; } };
-const fmtDate = iso => { if (!iso) return ''; const [y,m,d] = iso.split('-'); return `${d}/${m}/${y}`; };
+const SEP = '\u001f';
+const pack = o => [o.f, o.t, o.v || '', (o.d || '').replace(/^\d{4}-(\d\d)-(\d\d)$/, '$2$1')].join(SEP);
+const unpack = str => { const [f, t, v, dm] = str.split(SEP); if (!f || !t) return null; return { f, t, v, d: dm && /^\d{4}$/.test(dm) ? dm : '' }; };
+const enc = o => { const by = [1, ...[...new TextEncoder().encode(pack(o))].map((x,i) => (x ^ K[i % K.length]) & 255)]; let n = 0n; for (const x of by) n = n * 256n + BigInt(x); let out = ''; while (n > 0n) { out = A62[Number(n % 62n)] + out; n /= 62n; } return out; };
+const dec = t => { try { if (!/^[0-9a-zA-Z]+$/.test(t)) return null; let n = 0n; for (const c of t) n = n * 62n + BigInt(A62.indexOf(c)); const by = []; while (n > 0n) { by.unshift(Number(n % 256n)); n /= 256n; } if (by.shift() !== 1) return null; return unpack(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(by, (x,i) => (x ^ K[i % K.length]) & 255))); } catch { return null; } };
+const fmtDate = dm => dm ? dm.slice(0,2) + '/' + dm.slice(2) : '';
 let toastT;
 const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1800); };
 const manual = txt => { $('manTxt').value = txt; $('man').hidden = false; $('manTxt').focus(); $('manTxt').select(); };
@@ -188,12 +191,12 @@ const route = () => {
   if (!ok) { $('hi').textContent = 'Link incompleto'; $('sub').textContent = 'Este link não abriu direito. Peça para quem organizou mandar de novo.'; return; }
   document.title = 'Amigo Secreto · ' + data.f;
   $('hi').textContent = 'Oi, ' + data.f + '!';
-  $('sub').textContent = (data.g ? data.g + ' — ' : '') + 'Seu amigo secreto está aqui dentro. Confira se este link é mesmo seu antes de abrir.';
+  $('sub').textContent = 'Seu amigo secreto está aqui dentro. Confira se este link é mesmo seu antes de abrir.';
   $('who').textContent = data.t;
   const rows = [];
   if (data.v) rows.push(['Valor', data.v]);
   if (data.d) rows.push(['Troca', fmtDate(data.d)]);
-  $('det').innerHTML = rows.map(([a,b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('') + (data.m ? `<div class="msg">${esc(data.m)}</div>` : '');
+  $('det').innerHTML = rows.map(([a,b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('') ;
 };
 route();
 window.addEventListener('hashchange', route);
@@ -232,7 +235,7 @@ const base = () => BASE || location.href.split('#')[0];
 const renderRes = (list) => {
   $('res').hidden = false;
   $('people').innerHTML = list.map((p,i) => {
-    const txt = `🎁 Oi, ${p.f}! Chegou seu amigo secreto${p.g ? ' — ' + p.g : ''}. Abra este link (é só seu, não repasse): ${p.url}`;
+    const txt = `🎁 Oi, ${p.f}! Chegou seu amigo secreto${p.g ? ' (' + p.g + ')' : ''}.` + (p.m ? `\n${p.m}` : '') + `\n\nToque para ver quem você tirou (é só seu, não repasse):\n${p.url}`;
     return `<div class="person" id="p${i}"><strong>${esc(p.f)}</strong><div class="acts"><a class="btn sm wa" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener" data-i="${i}">WhatsApp</a><button class="btn sm" type="button" data-copy="${i}">Copiar link</button></div></div>`;
   }).join('');
   $('people').onclick = e => {
@@ -250,8 +253,8 @@ $('draw').addEventListener('click', () => {
   const pairs = drawPairs(n, exs);
   if (!pairs) { $('err').textContent = 'Com essas regras não existe sorteio possível. Remova alguma regra.'; $('err').hidden = false; return; }
   const g = $('g').value.trim(), v = $('v').value.trim(), d = $('d').value, m = $('m').value.trim();
-  const list = pairs.map(([f,t]) => ({ f, g, url: base() + '#' + enc({ f, t, g, v, d, m }) }));
-  store.set('as-last2', list); save();
+  const list = pairs.map(([f,t]) => ({ f, g, m, url: base() + '#' + enc({ f, t, v, d }) }));
+  store.set('as-last3', list); save();
   renderRes(list);
   $('res').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   toast('Sorteio feito! Ninguém viu o resultado.');
@@ -261,7 +264,7 @@ $('manTxt').addEventListener('focus', e => e.target.select());
 $('redo').addEventListener('click', () => { $('res').hidden = true; window.scrollTo({ top: 0 }); });
 
 renderChips();
-const last = store.get('as-last2'); if (last && last[0] && /#s[0-9a-zA-Z]+$/.test(last[0].url)) renderRes(last);
+const last = store.get('as-last3'); if (last && last[0] && /#[0-9a-zA-Z]+$/.test(last[0].url)) renderRes(last);
 }
 </script>
 </body>
