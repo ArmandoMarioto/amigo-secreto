@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo Secreto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: caloroso e festivo, mas limpo — uma ferramenta de família que parece cuidada.
+   IDEA: a etiqueta de presente amarrada com barbante; cada pessoa recebe a sua, lacrada.
+   PICTURE: etiqueta de presente em SVG que gira para revelar o nome; no organizador, o próprio formulário.
+   COLOUR and TYPE: verde-pinheiro dominante, branco papel, vermelho como acento, dourado no barbante; Young Serif + Figtree.
+   LAYOUT: uma coluna calma de cartões numerados por etapa; revelação ocupa a tela com a etiqueta no centro. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6f4ef,#0b1d16);--paper:light-dark(#ffffff,#13291f);--ink:light-dark(#14261e,#f1ede4);
+ --soft:light-dark(#5d6b64,#a9b5ae);--line:light-dark(#e2ddd2,#24402f);
+ --pine:#123d2f;--red:#c4262e;--gold:#e0ad42;--field:light-dark(#fbfaf7,#0f2219)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.serif{font-family:"Young Serif",Georgia,serif;font-weight:400}
+.top{background:var(--pine);color:#f6f1e6;padding:clamp(28px,5vw,56px) max(5vw,16px) clamp(64px,8vw,96px)}
+.top .in{max-width:720px;margin:auto;display:flex;gap:20px;align-items:center}
+.top h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.top p{margin:0;color:#cfe0d6;max-width:46ch}
+.top svg{flex:none;width:84px;height:84px}
+main{max-width:720px;margin:-56px auto 48px;padding:0 max(4vw,12px);display:grid;gap:16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,28px);box-shadow:0 10px 30px -18px rgba(10,30,20,.35)}
+.card h2{font-size:22px;margin:0 0 4px;display:flex;gap:10px;align-items:baseline}
+.card h2 b{font:700 13px Figtree;color:var(--red);background:light-dark(#fbe9e9,#3a1717);border-radius:99px;padding:2px 9px}
+.hint{color:var(--soft);font-size:14px;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+input,textarea,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-height:46px}
+textarea{min-height:150px;resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible,a.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:light-dark(#eaf2ed,#1c3a2c);color:var(--ink);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:600 15px Figtree;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff;font-size:17px;min-height:54px;width:100%}
+.btn.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff}
+.btn.sm{min-height:44px;padding:0 14px;font-size:14px}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px}
+.ex span{color:var(--soft);font-size:14px}
+.err{color:var(--red);font-weight:600;margin:10px 0 0}
+.people{display:grid;gap:10px;margin:14px 0}
+.person{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--field)}
+.person strong{font-size:17px}
+.person .acts{display:flex;gap:8px;flex-wrap:wrap}
+.person.done{opacity:.62}
+.note{background:light-dark(#fff7e3,#2b2410);border:1px solid light-dark(#f0dca8,#4d3e14);border-radius:14px;padding:12px 14px;font-size:14px}
+.sample{font-size:13px;color:var(--soft);margin:8px 0 0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--pine);color:#fff;padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+/* revelação */
+.rv{min-height:100vh;display:grid;place-items:center;padding:32px 16px;background:radial-gradient(120% 80% at 50% 0%,#1d5a44,var(--pine) 60%,#0a2219);color:#f6f1e6;text-align:center}
+.rv h1{font-size:clamp(32px,8vw,52px);line-height:1.05;margin:0 0 6px}
+.rv p{color:#cfe0d6;margin:0 auto;max-width:36ch}
+.stage{perspective:1200px;width:min(320px,82vw);aspect-ratio:3/4.2;margin:26px auto}
+.tag{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.2,.7,.2,1)}
+.tag.open{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px 20px;box-shadow:0 30px 60px -20px rgba(0,0,0,.55)}
+.front{background:var(--red);color:#fff}
+.back{background:#fffdf8;color:#14261e;transform:rotateY(180deg)}
+.face svg{width:70%;height:auto}
+.back small{font:700 13px Figtree;color:#8a6a1e;letter-spacing:.02em}
+.back .name{font-family:"Young Serif",Georgia,serif;font-size:clamp(34px,10vw,46px);line-height:1.05;margin:8px 0 14px;color:var(--red);overflow-wrap:anywhere}
+.back dl{margin:0;display:grid;gap:4px;font-size:15px}
+.back dt{color:#6b766f;font-size:13px}.back dd{margin:0 0 6px;font-weight:600}
+.hole{position:absolute;top:18px;width:18px;height:18px;border-radius:50%;background:var(--pine);box-shadow:inset 0 2px 3px rgba(0,0,0,.4)}
+.msg{background:#f3efe4;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:8px;max-width:100%}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}.ex{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ex span{display:none}.top svg{width:60px;height:60px}}
+@media(prefers-reduced-motion:reduce){.tag{transition:none}}
+.man{position:fixed;inset:0;background:rgba(5,20,14,.55);display:grid;place-items:center;padding:16px;z-index:9}.man .card{width:min(520px,100%)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="gift" viewBox="0 0 120 120"><rect x="14" y="48" width="92" height="62" rx="8" fill="#c4262e"/><rect x="14" y="48" width="92" height="12" fill="#a51e26"/><rect x="8" y="34" width="104" height="20" rx="6" fill="#d8343c"/><rect x="52" y="34" width="16" height="76" fill="#e0ad42"/><rect x="8" y="40" width="104" height="4" fill="#f4cf78" opacity=".6"/><path d="M60 34c-10-22-34-22-30-6 3 10 20 8 30 6zm0 0c10-22 34-22 30-6-3 10-20 8-30 6z" fill="#e0ad42"/><circle cx="60" cy="33" r="6" fill="#c98f22"/></symbol>
+</defs></svg>
+
+<div id="org">
+ <header class="top"><div class="in">
+  <svg aria-hidden="true"><use href="#gift"/></svg>
+  <div><h1>Amigo Secreto</h1><p>Monte o grupo, sorteie e mande um link para cada pessoa. Cada um vê só quem tirou — nem quem organiza descobre.</p></div>
+ </div></header>
+ <main>
+  <section class="card" id="setup">
+   <h2><b>1</b> O grupo</h2>
+   <p class="hint">Aparece no link de cada pessoa.</p>
+   <label for="g">Nome da brincadeira</label><input id="g" maxlength="60">
+   <div class="row">
+    <div><label for="v">Valor do presente</label><input id="v" maxlength="30" placeholder="ex.: até R$ 50"></div>
+    <div><label for="d">Data da troca</label><input id="d" type="date"></div>
+   </div>
+   <label for="m">Recado para todos (opcional)</label><input id="m" maxlength="140">
+  </section>
+
+  <section class="card">
+   <h2><b>2</b> Quem participa</h2>
+   <p class="hint">Um nome por linha. Pode colar a lista do WhatsApp. Inclua você também.</p>
+   <textarea id="names" aria-label="Participantes, um por linha"></textarea>
+   <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="card">
+   <h2><b>3</b> Quem não pode tirar quem</h2>
+   <p class="hint">Opcional. Ex.: casais não se tiram. Vale para os dois lados.</p>
+   <div id="exs"></div>
+   <button class="btn sm" id="addEx" type="button" style="margin-top:10px">+ Adicionar regra</button>
+  </section>
+
+  <section class="card">
+   <button class="btn main" id="draw" type="button">🎲 Sortear agora</button>
+   <p class="err" id="err" hidden></p>
+   <p class="sample" id="sampleNote">Preenchido com um exemplo de teste — troque pelos nomes de verdade.</p>
+  </section>
+
+  <section class="card" id="res" hidden>
+   <h2><b>4</b> Envie os links</h2>
+   <p class="hint">Mande cada link <strong>só para a pessoa do nome</strong>, na conversa particular. Não abra os links dos outros — é ali que está o resultado.</p>
+   <div class="people" id="people"></div>
+   <div class="note">Guarde os links: toque em <strong>Copiar todos</strong> e cole numa conversa só sua (ex.: “Mensagens salvas”). Se alguém perder o link, é só reenviar.</div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+    <button class="btn" id="copyAll" type="button">Copiar todos os links</button>
+    <button class="btn" id="redo" type="button">Fazer novo sorteio</button>
+   </div>
+  </section>
+ </main>
+</div>
+
+<div id="rv" class="rv" hidden>
+ <div>
+  <h1 id="hi">Oi!</h1>
+  <p id="sub">Seu amigo secreto está aqui dentro. Confira se este link é mesmo seu antes de abrir.</p>
+  <div class="stage"><div class="tag" id="tag">
+   <div class="face front"><span class="hole"></span><svg aria-hidden="true"><use href="#gift"/></svg><p class="serif" style="font-size:22px;margin:14px 0 0;color:#fff">Toque para abrir</p></div>
+   <div class="face back"><span class="hole"></span><small>VOCÊ TIROU</small><div class="name" id="who"></div><dl id="det"></dl></div>
+  </div></div>
+  <button class="btn main" id="open" type="button" style="max-width:320px">Abrir meu amigo secreto</button>
+  <p id="secret" hidden style="margin-top:14px">🤫 Guarde segredo até o dia da troca!</p>
+ </div>
+</div>
+
+<div class="man" id="man" hidden role="dialog" aria-labelledby="manH"><div class="card">
+ <h2 id="manH">Copie o link</h2>
+ <p class="hint">Este navegador não deixou copiar sozinho. Toque e segure no texto abaixo, escolha <strong>Selecionar tudo</strong> e depois <strong>Copiar</strong> (no computador: Ctrl+C).</p>
+ <textarea id="manTxt" readonly style="min-height:110px;font-size:14px"></textarea>
+ <button class="btn" id="manX" type="button" style="margin-top:12px;width:100%">Fechar</button>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const BASE = '';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K = [...'amigo-secreto-natal'].map(c => c.charCodeAt(0));
+const A62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const enc = o => { const by = [1, ...[...new TextEncoder().encode(JSON.stringify(o))].map((x,i) => (x ^ K[i % K.length] ^ (i*7 & 255)) & 255)]; let n = 0n; for (const x of by) n = n * 256n + BigInt(x); let out = ''; while (n > 0n) { out = A62[Number(n % 62n)] + out; n /= 62n; } return 's' + out; };
+const dec = t => { try { if (!/^s[0-9a-zA-Z]+$/.test(t)) return null; let n = 0n; for (const c of t.slice(1)) { const v = A62.indexOf(c); if (v < 0) return null; n = n * 62n + BigInt(v); } const by = []; while (n > 0n) { by.unshift(Number(n % 256n)); n /= 256n; } if (by.shift() !== 1) return null; const b = Uint8Array.from(by, (x,i) => (x ^ K[i % K.length] ^ (i*7 & 255)) & 255); return JSON.parse(new TextDecoder().decode(b)); } catch { return null; } };
+const fmtDate = iso => { if (!iso) return ''; const [y,m,d] = iso.split('-'); return `${d}/${m}/${y}`; };
+let toastT;
+const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1800); };
+const manual = txt => { $('manTxt').value = txt; $('man').hidden = false; $('manTxt').focus(); $('manTxt').select(); };
+const copy = async (txt, ok) => {
+  try { await navigator.clipboard.writeText(txt); toast(ok); return; } catch {}
+  const ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly',''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.append(ta); ta.select();
+  let done = false; try { done = document.execCommand('copy'); } catch {} ta.remove();
+  if (done) toast(ok); else manual(txt);
+};
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+/* ---------- revelação ---------- */
+let tok = '';
+const reveal = () => { $('tag').classList.add('open'); $('open').hidden = true; $('secret').hidden = false; };
+$('open').addEventListener('click', reveal);
+$('tag').addEventListener('click', reveal);
+const route = () => {
+  tok = location.hash.slice(1);
+  const data = tok ? dec(tok) : null;
+  $('org').hidden = !!tok; $('rv').hidden = !tok;
+  if (!tok) return;
+  $('tag').classList.remove('open'); $('secret').hidden = true;
+  const ok = !!data; $('open').hidden = !ok; document.querySelector('.stage').hidden = !ok;
+  if (!ok) { $('hi').textContent = 'Link incompleto'; $('sub').textContent = 'Este link não abriu direito. Peça para quem organizou mandar de novo.'; return; }
+  document.title = 'Amigo Secreto · ' + data.f;
+  $('hi').textContent = 'Oi, ' + data.f + '!';
+  $('sub').textContent = (data.g ? data.g + ' — ' : '') + 'Seu amigo secreto está aqui dentro. Confira se este link é mesmo seu antes de abrir.';
+  $('who').textContent = data.t;
+  const rows = [];
+  if (data.v) rows.push(['Valor', data.v]);
+  if (data.d) rows.push(['Troca', fmtDate(data.d)]);
+  $('det').innerHTML = rows.map(([a,b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('') + (data.m ? `<div class="msg">${esc(data.m)}</div>` : '');
+};
+route();
+window.addEventListener('hashchange', route);
+[300, 1000, 2500].forEach(ms => setTimeout(() => { if (location.hash.slice(1) !== tok) route(); }, ms));
+
+/* ---------- organizador ---------- */
+const draft = store.get('as-draft') || { g:'Amigo Secreto de Natal (teste)', v:'até R$ 50', d:'2026-12-24', m:'Capriche no presente! 🎄', names:'Ana\nBruno\nCarla\nDiego\nElisa', ex:[['Ana','Bruno']], sample:true };
+$('g').value = draft.g; $('v').value = draft.v; $('d').value = draft.d; $('m').value = draft.m; $('names').value = draft.names;
+let exs = draft.ex || [];
+$('sampleNote').hidden = !draft.sample;
+
+const names = () => { const seen = new Set(); return $('names').value.split(/\n|,/).map(s => s.replace(/^[\s\-•*\d.)]+/, '').trim()).filter(s => s && !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase())); };
+const save = () => store.set('as-draft', { g:$('g').value, v:$('v').value, d:$('d').value, m:$('m').value, names:$('names').value, ex:exs, sample:false });
+
+const renderChips = () => { const n = names(); $('chips').innerHTML = n.map(x => `<span class="chip">${esc(x)}</span>`).join('') + `<span class="chip" style="background:none;color:var(--soft)">${n.length} pessoa${n.length===1?'':'s'}</span>`; renderEx(); };
+const opts = (sel) => '<option value="">Escolha…</option>' + names().map(x => `<option${x===sel?' selected':''}>${esc(x)}</option>`).join('');
+const renderEx = () => {
+  $('exs').innerHTML = exs.map((p,i) => `<div class="ex"><select data-i="${i}" data-k="0" aria-label="Pessoa">${opts(p[0])}</select><span>não tira ⇄</span><select data-i="${i}" data-k="1" aria-label="Pessoa">${opts(p[1])}</select><button class="btn sm" data-del="${i}" type="button" aria-label="Remover regra">✕</button></div>`).join('') || '<p class="hint" style="margin:0">Nenhuma regra: só ninguém tira a si mesmo.</p>';
+};
+$('exs').addEventListener('change', e => { const s = e.target.closest('select'); if (!s) return; exs[+s.dataset.i][+s.dataset.k] = s.value; save(); });
+$('exs').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; exs.splice(+b.dataset.del, 1); renderEx(); save(); });
+$('addEx').addEventListener('click', () => { exs.push(['','']); renderEx(); save(); });
+['g','v','d','m'].forEach(id => $(id).addEventListener('input', save));
+$('names').addEventListener('input', () => { renderChips(); save(); });
+
+const drawPairs = (n, rules) => {
+  const bad = new Set(); rules.forEach(([a,b]) => { if (a && b) { bad.add(a+'\u0000'+b); bad.add(b+'\u0000'+a); } });
+  for (let t = 0; t < 20000; t++) {
+    const r = n.slice(); for (let i = r.length-1; i > 0; i--) { const j = Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2**32 * (i+1)); [r[i], r[j]] = [r[j], r[i]]; }
+    if (n.every((x,i) => x !== r[i] && !bad.has(x+'\u0000'+r[i]))) return n.map((x,i) => [x, r[i]]);
+  }
+  return null;
+};
+
+const base = () => BASE || location.href.split('#')[0];
+const renderRes = (list) => {
+  $('res').hidden = false;
+  $('people').innerHTML = list.map((p,i) => {
+    const txt = `🎁 Oi, ${p.f}! Chegou seu amigo secreto${p.g ? ' — ' + p.g : ''}. Abra este link (é só seu, não repasse): ${p.url}`;
+    return `<div class="person" id="p${i}"><strong>${esc(p.f)}</strong><div class="acts"><a class="btn sm wa" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener" data-i="${i}">WhatsApp</a><button class="btn sm" type="button" data-copy="${i}">Copiar link</button></div></div>`;
+  }).join('');
+  $('people').onclick = e => {
+    const c = e.target.closest('[data-copy]'), w = e.target.closest('.wa');
+    const i = c ? +c.dataset.copy : w ? +w.dataset.i : -1; if (i < 0) return;
+    if (c) copy(list[i].url, 'Link de ' + list[i].f + ' copiado');
+    $('p'+i).classList.add('done');
+  };
+  $('copyAll').onclick = () => copy(list.map(p => `${p.f}: ${p.url}`).join('\n'), 'Todos os links copiados');
+};
+
+$('draw').addEventListener('click', () => {
+  const n = names(); $('err').hidden = true;
+  if (n.length < 3) { $('err').textContent = 'Coloque pelo menos 3 pessoas.'; $('err').hidden = false; return; }
+  const pairs = drawPairs(n, exs);
+  if (!pairs) { $('err').textContent = 'Com essas regras não existe sorteio possível. Remova alguma regra.'; $('err').hidden = false; return; }
+  const g = $('g').value.trim(), v = $('v').value.trim(), d = $('d').value, m = $('m').value.trim();
+  const list = pairs.map(([f,t]) => ({ f, g, url: base() + '#' + enc({ f, t, g, v, d, m }) }));
+  store.set('as-last2', list); save();
+  renderRes(list);
+  $('res').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  toast('Sorteio feito! Ninguém viu o resultado.');
+});
+$('manX').addEventListener('click', () => { $('man').hidden = true; });
+$('manTxt').addEventListener('focus', e => e.target.select());
+$('redo').addEventListener('click', () => { $('res').hidden = true; window.scrollTo({ top: 0 }); });
+
+renderChips();
+const last = store.get('as-last2'); if (last && last[0] && /#s[0-9a-zA-Z]+$/.test(last[0].url)) renderRes(last);
+}
+</script>
+</body>
+</html>
