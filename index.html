@@ -77,6 +77,8 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a.btn:focus-visible
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}.ex{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ex span{display:none}.top svg{width:60px;height:60px}}
 @media(prefers-reduced-motion:reduce){.tag{transition:none}}
 .man{position:fixed;inset:0;background:rgba(5,20,14,.55);display:grid;place-items:center;padding:16px;z-index:9}.man .card{width:min(520px,100%)}
+.bk{border-color:light-dark(#f0dca8,#4d3e14);background:light-dark(#fffaf0,#1d1a10)}
+.bk h2 .ok{margin-left:4px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -126,11 +128,20 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a.btn:focus-visible
    <h2><b>4</b> Envie os links</h2>
    <p class="hint">Mande cada link <strong>só para a pessoa do nome</strong>, na conversa particular. Não abra os links dos outros — é ali que está o resultado.</p>
    <div class="people" id="people"></div>
-   <div class="note">Guarde os links: toque em <strong>Copiar todos</strong> e cole numa conversa só sua (ex.: “Mensagens salvas”). Se alguém perder o link, é só reenviar.</div>
-   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
     <button class="btn" id="copyAll" type="button">Copiar todos os links</button>
-    <button class="btn" id="redo" type="button">Fazer novo sorteio</button>
+    <button class="btn" id="redo" type="button">Voltar e editar</button>
    </div>
+  </section>
+
+  <section class="card bk" id="bk" hidden>
+   <h2><b>5</b> Cópia de segurança <span class="ok" id="bkOk" hidden aria-label="Cópia guardada">✓</span></h2>
+   <p class="hint">Guarde um link só seu que traz de volta esta lista, com os mesmos sorteados. Se alguém perder o link, você abre a cópia e reenvia, sem sortear de novo. Ela <strong>não mostra quem tirou quem</strong>.</p>
+   <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <a class="btn wa" id="bkWa" target="_blank" rel="noopener">Mandar para mim no WhatsApp</a>
+    <button class="btn" id="bkCopy" type="button">Copiar link de recuperação</button>
+   </div>
+   <p class="sample">Dica: no WhatsApp, escolha a conversa com você mesmo (“Você”) ou fixe a mensagem.</p>
   </section>
  </main>
 </div>
@@ -166,8 +177,13 @@ const A62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const SEP = '\u001f';
 const pack = o => [o.f, o.t, o.v || '', (o.d || '').replace(/^\d{4}-(\d\d)-(\d\d)$/, '$2$1')].join(SEP);
 const unpack = str => { const [f, t, v, dm] = str.split(SEP); if (!f || !t) return null; return { f, t, v, d: dm && /^\d{4}$/.test(dm) ? dm : '' }; };
-const enc = o => { const by = [1, ...[...new TextEncoder().encode(pack(o))].map((x,i) => (x ^ K[i % K.length]) & 255)]; let n = 0n; for (const x of by) n = n * 256n + BigInt(x); let out = ''; while (n > 0n) { out = A62[Number(n % 62n)] + out; n /= 62n; } return out; };
-const dec = t => { try { if (!/^[0-9a-zA-Z]+$/.test(t)) return null; let n = 0n; for (const c of t) n = n * 62n + BigInt(A62.indexOf(c)); const by = []; while (n > 0n) { by.unshift(Number(n % 256n)); n /= 256n; } if (by.shift() !== 1) return null; return unpack(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(by, (x,i) => (x ^ K[i % K.length]) & 255))); } catch { return null; } };
+const encRaw = str => { const by = [1, ...[...new TextEncoder().encode(str)].map((x,i) => (x ^ K[i % K.length]) & 255)]; let n = 0n; for (const x of by) n = n * 256n + BigInt(x); let out = ''; while (n > 0n) { out = A62[Number(n % 62n)] + out; n /= 62n; } return out; };
+const decRaw = t => { try { if (!/^[0-9a-zA-Z]+$/.test(t)) return null; let n = 0n; for (const c of t) n = n * 62n + BigInt(A62.indexOf(c)); const by = []; while (n > 0n) { by.unshift(Number(n % 256n)); n /= 256n; } if (by.shift() !== 1) return null; return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(by, (x,i) => (x ^ K[i % K.length]) & 255)); } catch { return null; } };
+const enc = o => encRaw(pack(o));
+const dec = t => { const s = decRaw(t); return s ? unpack(s) : null; };
+const RS = '\u001e';
+const backupOf = list => base() + '#r-' + encRaw([list[0]?.g || '', list[0]?.m || '', ...list.flatMap(p => [p.f, p.url.split('#')[1]])].join(RS));
+const restoreOf = t => { const s = decRaw(t); if (!s) return null; const [g, m, ...rest] = s.split(RS); if (rest.length < 6 || rest.length % 2) return null; const list = []; for (let i = 0; i < rest.length; i += 2) list.push({ f: rest[i], g, m, url: base() + '#' + rest[i+1] }); return list; };
 const fmtDate = dm => dm ? dm.slice(0,2) + '/' + dm.slice(2) : '';
 let toastT;
 const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1800); };
@@ -187,6 +203,13 @@ $('open').addEventListener('click', reveal);
 $('tag').addEventListener('click', reveal);
 const route = () => {
   tok = location.hash.slice(1);
+  if (tok.startsWith('r-')) {
+    const list = restoreOf(tok.slice(2));
+    $('org').hidden = false; $('rv').hidden = true;
+    if (list) { store.set('as-last3', list); renderRes(list); $('res').scrollIntoView(); toast('Sorteio recuperado ✓'); }
+    else toast('Link de recuperação incompleto');
+    return;
+  }
   const data = tok ? dec(tok) : null;
   $('org').hidden = !!tok; $('rv').hidden = !tok;
   if (!tok) return;
@@ -202,9 +225,6 @@ const route = () => {
   if (data.d) rows.push(['Troca', fmtDate(data.d)]);
   $('det').innerHTML = rows.map(([a,b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('') ;
 };
-route();
-window.addEventListener('hashchange', route);
-[300, 1000, 2500].forEach(ms => setTimeout(() => { if (location.hash.slice(1) !== tok) route(); }, ms));
 
 /* ---------- organizador ---------- */
 const draft = store.get('as-draft') || { g:'Amigo Secreto de Natal (teste)', v:'até R$ 50', d:'2026-12-24', m:'Capriche no presente! 🎄', names:'Ana\nBruno\nCarla\nDiego\nElisa', ex:[['Ana','Bruno']], sample:true };
@@ -258,11 +278,25 @@ const renderRes = (list) => {
     mark(i);
   };
   $('copyAll').onclick = () => copy(list.map(p => `${p.f}: ${p.url}`).join('\n'), 'Todos os links copiados');
+  const bk = backupOf(list), bkKey = key + ':bk';
+  const bkPaint = () => { $('bkOk').hidden = !store.get(bkKey); };
+  $('bk').hidden = false;
+  $('bkWa').href = 'https://wa.me/?text=' + encodeURIComponent(`🔒 Cópia de segurança do amigo secreto${list[0].g ? ' (' + list[0].g + ')' : ''}. NÃO repasse.\nAbre a lista para reenviar os links:\n${bk}`);
+  $('bkWa').onclick = () => { store.set(bkKey, true); bkPaint(); };
+  $('bkCopy').onclick = () => { copy(bk, '✓ Link de recuperação copiado'); store.set(bkKey, true); bkPaint(); };
+  bkPaint();
   paint();
 };
 
+let armed = false;
 $('draw').addEventListener('click', () => {
   const n = names(); $('err').hidden = true;
+  if (store.get('as-last3') && !armed) {
+    armed = true; $('draw').textContent = 'Sim, fazer um sorteio novo';
+    $('err').textContent = 'Já existe um sorteio. Se sortear de novo, os links já enviados ficam errados e você terá que mandar todos outra vez. Para só reenviar um link, use a lista abaixo.';
+    $('err').hidden = false; return;
+  }
+  armed = false; $('draw').textContent = '🎲 Sortear agora';
   if (n.length < 3) { $('err').textContent = 'Coloque pelo menos 3 pessoas.'; $('err').hidden = false; return; }
   const pairs = drawPairs(n, exs);
   if (!pairs) { $('err').textContent = 'Com essas regras não existe sorteio possível. Remova alguma regra.'; $('err').hidden = false; return; }
@@ -279,6 +313,9 @@ $('redo').addEventListener('click', () => { $('res').hidden = true; window.scrol
 
 renderChips();
 const last = store.get('as-last3'); if (last && last[0] && /#[0-9a-zA-Z]+$/.test(last[0].url)) renderRes(last);
+route();
+window.addEventListener('hashchange', route);
+[300, 1000, 2500].forEach(ms => setTimeout(() => { if (location.hash.slice(1) !== tok) route(); }, ms));
 }
 </script>
 </body>
